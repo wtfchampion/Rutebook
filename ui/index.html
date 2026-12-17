@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rutebook</title>
+<style>
+:root{--bg:#14151a;--side:#1a1c21;--panel:#21232a;--panel2:#2a2d35;--line:#2e313a;--txt:#eceef4;--mut:#8c90a0;--acc:#f5b83d;--accfg:#2a1d00;--hover:#262930;--danger:#ff6b6b;--shadow:0 12px 40px rgba(0,0,0,.45);--vp-acc:var(--acc);--vp-accfg:var(--accfg);color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f4f8;--side:#fff;--panel:#fff;--panel2:#eef0f5;--line:#e1e4ec;--txt:#1c1e26;--mut:#6b7082;--acc:#e59f0b;--accfg:#fff;--hover:#f0f2f7;--danger:#dc3b3b;--shadow:0 12px 40px rgba(20,30,60,.18);color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+svg{flex:none}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+.app{display:flex;height:100%}
+
+/* sidebar */
+.side{width:310px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.side-head{display:flex;align-items:center;gap:4px;padding:16px 12px 8px 14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;flex:1}
+.logo{width:32px;height:32px;display:grid;place-items:center}
+.logo img{width:32px;height:32px;display:block}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;height:34px;min-width:34px;justify-content:center;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}
+.icon-btn:hover{background:var(--hover);color:var(--txt)}
+.icon-btn.on{color:var(--acc)}
+.icon-btn.on svg{fill:currentColor}
+.icon-btn.danger:hover,.icon-btn.armed{color:var(--danger)}
+.search{margin:6px 14px;position:relative}
+.search svg{position:absolute;left:11px;top:10px;color:var(--mut)}
+.search input{width:100%;height:36px;padding:0 12px 0 34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);outline:0;font:inherit}
+.search input:focus{border-color:var(--acc)}
+.tabs{display:flex;gap:4px;padding:6px 14px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--mut);padding:6px 4px;border-radius:8px;cursor:pointer;font-weight:600;font-size:12.5px}
+.tabs button.on{background:var(--panel2);color:var(--txt)}
+.tabs small{opacity:.7;margin-left:3px}
+.list{flex:1;overflow:auto;padding:4px 10px 10px}
+.card{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.card:hover{background:var(--hover)}
+.card.sel{background:var(--panel2);border-color:var(--line)}
+.card .dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45)}
+.card .ct{flex:1;min-width:0}
+.card .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .p{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:11.5px;margin-top:2px}
+.card .m span{display:inline-flex;align-items:center;gap:3px}
+.card .th{width:44px;height:44px;border-radius:9px;object-fit:cover;flex:none;background:var(--panel2)}
+.list-empty{color:var(--mut);text-align:center;margin-top:40px;font-size:13px}
+.side-foot{padding:12px 14px;border-top:1px solid var(--line)}
+.primary{background:var(--acc);color:var(--accfg);font-weight:700;border:0;border-radius:10px;height:38px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
+.primary:hover{filter:brightness(1.07)}
+.ghost{background:var(--panel2);color:var(--txt);font-weight:600;border:1px solid var(--line);border-radius:10px;height:34px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px}
+.ghost:hover{border-color:var(--acc);color:var(--acc)}
+.block{width:100%}
+
+/* editor */
+.mainwrap{flex:1;position:relative;min-width:0}
+main{position:absolute;inset:0;overflow:auto}
+.mainwrap.dropping::after{content:"Drop images or audio files to add them to this note";position:absolute;inset:12px;border:2px dashed var(--acc);border-radius:18px;display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--acc);background:var(--bg);opacity:.93;pointer-events:none;text-align:center;padding:20px}
+.ed{max-width:800px;margin:0 auto;padding:22px 34px 90px}
+.toolbar{display:flex;align-items:center;gap:2px;margin-bottom:14px}
+.toolbar .sp{flex:1}
+.switch-row{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;padding:6px 14px 6px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-right:8px}
+.switch-row .lbl{display:flex;gap:6px;align-items:center}
+.switch{position:relative;width:38px;height:22px;flex:none}
+.switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.slider{position:absolute;inset:0;background:var(--line);border-radius:22px;transition:.15s}
+.slider::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.15s}
+.switch input:checked+.slider{background:var(--acc)}
+.switch input:checked+.slider::before{transform:translateX(16px)}
+.title{width:100%;border:0;background:transparent;color:var(--txt);font:700 30px/1.2 "Segoe UI",system-ui,sans-serif;outline:0;padding:6px 0}
+.title::placeholder{color:var(--mut);opacity:.55}
+.meta{color:var(--mut);font-size:12.5px;margin:2px 0 16px}
+.fmt{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.seg{display:inline-flex;background:var(--panel2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--mut);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+.seg button.on{background:var(--panel);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.colors{display:flex;gap:7px}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(128,128,128,.4);padding:0;outline:2px solid transparent;outline-offset:1px}
+.sw.on{outline-color:var(--txt)}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.sec h4{margin:0 0 10px;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:8px}
+.sec h4 .sp{flex:1}
+.ins{display:flex;gap:6px;flex-wrap:wrap}
+.ins-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0}
+.ins-btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.ins-btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;align-items:center;gap:8px;border-radius:8px;padding:1px 4px}
+.row:hover{background:var(--hover)}
+.row.over{box-shadow:0 -2px 0 var(--acc)}
+.row.dragging{opacity:.4}
+.row.done .item-in{text-decoration:line-through;color:var(--mut)}
+.row.media{align-items:flex-start;padding-top:3px;padding-bottom:3px}
+.row.media .grip{margin-top:8px}
+.row.media .ra .icon-btn{margin-top:2px}
+.grip{color:var(--mut);cursor:grab;opacity:0;display:grid;place-items:center;width:16px}
+.row:hover .grip{opacity:1}
+.bul{width:7px;height:7px;border-radius:50%;background:var(--acc);margin:0 7px;flex:none}
+.num{min-width:24px;color:var(--acc);font-weight:700;text-align:right}
+.chk{width:17px;height:17px;accent-color:var(--acc);margin:0 3px;flex:none}
+.item-in{flex:1;min-width:0;border:0;background:transparent;color:var(--txt);font:inherit;font-size:15px;padding:8px 2px;outline:0}
+.ra{display:flex;opacity:0}
+.row:hover .ra{opacity:1}
+.ra .icon-btn{height:28px;min-width:28px;padding:0 5px}
+.blk{flex:1;min-width:0;padding:2px 0}
+.blk-img{display:block;max-width:100%;max-height:380px;border-radius:10px;cursor:zoom-in}
+.link-btn{border:0;background:transparent;color:var(--mut);cursor:pointer;padding:8px 6px;display:inline-flex;gap:6px;align-items:center;border-radius:8px;font-weight:600}
+.link-btn:hover{color:var(--acc);background:var(--hover)}
+.wrow{display:flex;align-items:center;gap:14px;margin:10px 0}
+.wrow>label{min-width:150px}
+.wrow input[type=range]{flex:1;accent-color:var(--acc)}
+.wrow .val{width:42px;text-align:right;color:var(--mut)}
+.hint{color:var(--mut);font-size:12.5px;margin:8px 0 0}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--mut);padding:40px}
+.empty h2{margin:0;color:var(--txt)}
+.empty p{margin:0 0 8px;max-width:360px}
+.empty-ico{width:84px;height:84px;display:grid;place-items:center}
+.empty-ico img{width:84px;height:84px}
+
+/* recording bar */
+.recbar{position:fixed;left:calc(50% + 155px);bottom:24px;transform:translateX(-50%);display:none;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 10px 8px 18px;box-shadow:var(--shadow);z-index:45}
+.recbar.show{display:flex}
+.recdot{width:11px;height:11px;border-radius:50%;background:#ff4d4d;animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.rectime{font-variant-numeric:tabular-nums;font-weight:700;min-width:38px}
+.recbar .primary{height:34px}
+
+/* overlays */
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;place-items:center;z-index:50;cursor:zoom-out}
+.lightbox.show{display:grid}
+.lightbox img{max-width:92vw;max-height:92vh;border-radius:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:40}
+.modal.show{display:grid}
+.dialog{width:560px;max-width:94vw;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:var(--shadow)}
+.dialog h3{margin:0 0 14px;font-size:18px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.set-row small{display:block;color:var(--mut)}
+.set-head{padding:12px 0 8px;border-top:1px solid var(--line)}
+.set-head small{display:block;color:var(--mut)}
+select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit}
+.dialog .foot{display:flex;justify-content:flex-end;margin-top:14px}
+.kbd{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:11.5px;color:var(--mut)}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.tcard{border:2px solid transparent;background:transparent;border-radius:14px;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center}
+.tcard:hover{background:var(--hover)}
+.tcard.on{border-color:var(--acc);background:var(--panel2)}
+.tprev{height:76px;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35);display:flex;flex-direction:column}
+.tbar{height:15px;display:flex;align-items:center;padding:0 7px}
+.tbar i{display:block;height:4px;width:42%;border-radius:2px;background:currentColor;opacity:.75}
+.tl{display:flex;align-items:center;gap:5px;padding:5px 8px 0}
+.tl b{width:5px;height:5px;border-radius:50%;flex:none}
+.tl i{display:block;height:4px;border-radius:2px;background:currentColor;opacity:.55}
+.tname{font-size:12px;font-weight:600}
+.about{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);display:flex;gap:14px;align-items:center}
+.about img{width:64px;height:64px;flex:none}
+.about .ab{flex:1;min-width:0}
+.about h5{margin:0;font-size:17px}
+.about .ver{color:var(--mut);font-size:12.5px;margin-bottom:8px}
+.about .who{font-size:13px;line-height:1.7}
+.about .who b{color:var(--mut);font-weight:600;display:inline-block;min-width:78px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(10px);background:#111d;color:#fff;padding:9px 18px;border-radius:22px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="side-head">
+      <div class="brand"><div class="logo"><img src="icon.png" alt=""></div>Rutebook</div>
+      <button class="icon-btn" id="themeBtn" title="Toggle light / dark"></button>
+      <button class="icon-btn" id="settingsBtn" title="Settings"></button>
+    </div>
+    <div class="search"><span id="searchIco"></span><input id="search" placeholder="Search notes…" autocomplete="off" spellcheck="false" dir="auto"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="list" id="list"></div>
+    <div class="side-foot"><button class="primary block" id="newBtn"></button></div>
+  </aside>
+  <div class="mainwrap" id="mw"><main id="editor"></main></div>
+</div>
+
+<input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+<input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.webm" multiple hidden>
+<div class="lightbox" id="lb"><img id="lbimg" alt=""></div>
+<div class="recbar" id="recbar">
+  <span class="recdot"></span><span class="rectime" id="recTime">0:00</span>
+  <button class="ghost" id="recCancel">Cancel</button>
+  <button class="primary" id="recStop">Stop &amp; add</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="dialog">
+    <h3>Settings</h3>
+    <div class="set-row" style="border-top:0"><div>App theme</div>
+      <select id="themeSel"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+    <div class="set-head"><div>Widget theme<small>Changes every widget on your desktop instantly.</small></div></div>
+    <div class="themes" id="themes"></div>
+    <div class="set-row"><div>Start with Windows<small>Launches hidden in the tray and restores your widgets.</small></div>
+      <label class="switch"><input type="checkbox" id="autoSw"><span class="slider"></span></label></div>
+    <div class="set-row"><div>Shortcuts<small><span class="kbd">Ctrl</span> + <span class="kbd">N</span> new note &nbsp; <span class="kbd">Ctrl</span> + <span class="kbd">F</span> search &nbsp; <span class="kbd">Ctrl</span> + <span class="kbd">V</span> paste image</small></div></div>
+    <div class="set-row"><div>Data folder<small id="dataDir"></small></div><button class="ghost" id="openData">Open</button></div>
+    <div class="about">
+      <img src="icon.png" alt="">
+      <div class="ab">
+        <h5>Rutebook</h5>
+        <div class="ver">Version <span id="appVer">1.0.0</span></div>
+        <div class="who"><b>Created by</b>Champ Studio<br><b>Developer</b>wtfchampion</div>
+        <div class="links">
+          <button class="ghost" data-url="https://github.com/wtfchampion" id="ghBtn"></button>
+          <button class="ghost" data-url="https://t.me/Champ_Studio" id="tgBtn"></button>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><button class="primary" id="closeSettings">Done</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="common.js"></script>
+<script>
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const $ = s => document.querySelector(s);
+
+/* ───────── icons ───────── */
+const I = {
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+  mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>',
+  sun:'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+  moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  sliders:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  grip:'<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
+  github:'<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',
+  send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'
+};
+const ico = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+/* tiny DOM helper */
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false && k !== 'checked') continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'value' || k === 'checked') el[k] = v;
+    else if (k.startsWith('on')) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+
+/* ───────── state ───────── */
+const COLORS = ['#fff3a3', '#ffd6a5', '#ffc9d6', '#c9f0d0', '#c7e3ff', '#e0d2ff', '#ffffff', '#2b2e36'];
+const STYLES = [['bullet', 'Bullets'], ['check', 'Checklist'], ['number', 'Numbered']];
+let notes = [], selId = null, saveTimer = null, dirty = false;
+let filter = 'all', query = '', dragIdx = null;
+let focusNote = null, focusIdx = null;       // the row the cursor was last in: new media lands right below it
+let settings = { widgetTheme: 'classic' }, rec = null;
+const cur = () => notes.find(n => n.id === selId);
+const kindOf = it => it.kind || 'text';
+const emptyText = () => ({ text: '', done: false, kind: 'text', file: '', dur: 0 });
+const isEmptyText = it => kindOf(it) === 'text' && !it.text.trim();
+const count = (n, kind) => n.items.filter(i => kindOf(i) === kind).length;
+const plural = (c, w) => `${c} ${w}${c === 1 ? '' : 's'}`;
+
+/* ───────── helpers ───────── */
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+async function copyText(text, msg = 'Copied to clipboard') {
+  try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast('Copy failed'); }
+}
+function ago(ts) {
+  if (!ts) return '—';
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  if (s < 604800) return Math.floor(s / 86400) + ' d ago';
+  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function toText(n) {
+  let k = 0;
+  const lines = n.items.filter(i => kindOf(i) !== 'text' || i.text.trim()).map(it => {
+    if (kindOf(it) === 'image') return '[Image]';
+    if (kindOf(it) === 'audio') return '[Voice message]';
+    k++;
+    if (n.style === 'check') return `- [${it.done ? 'x' : ' '}] ${it.text}`;
+    if (n.style === 'number') return `${k}. ${it.text}`;
+    return `* ${it.text}`;
+  });
+  return (n.title ? n.title + '\n\n' : '') + lines.join('\n');
+}
+function parseLine(s) {
+  let done = false;
+  let t = s.replace(/^\s*(?:[*\-•]|\d+[.)])?\s*/, '');
+  const m = t.match(/^\[( |x|X)\]\s*/);
+  if (m) { done = m[1].toLowerCase() === 'x'; t = t.slice(m[0].length); }
+  return { text: t.trim(), done, kind: 'text', file: '', dur: 0 };
+}
+
+/* ───────── persistence ───────── */
+function save() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
+async function saveNow() {
+  clearTimeout(saveTimer); dirty = true;
+  try { await invoke('save_notes', { notes }); } catch (e) { console.error(e); toast('Could not save'); }
+  finally { dirty = false; }
+}
+function touch(n) { n.updated = Date.now(); updateMeta(); renderList(); save(); }
+function updateMeta() {
+  const n = cur(), el = $('#meta'); if (!n || !el) return;
+  const c = n.items.filter(i => kindOf(i) === 'text' && i.text.trim()).length;
+  const parts = [`Edited ${ago(n.updated)}`, plural(c, 'item')];
+  const im = count(n, 'image'), au = count(n, 'audio');
+  if (im) parts.push(plural(im, 'image'));
+  if (au) parts.push(plural(au, 'voice message'));
+  el.textContent = parts.join(' · ');
+}
+
+/* ───────── media: images + voice ───────── */
+const readDataUrl = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+async function prepareImage(file) {
+  const src = await readDataUrl(file);
+  if (file.type === 'image/gif') return src;
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const MAX = 1600, scale = Math.min(1, MAX / Math.max(img.width, img.height));
+  const ok = ['image/png', 'image/jpeg', 'image/webp'].includes(file.type);
+  if (scale === 1 && ok) return src;
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
+}
+
+/** Where a new image / voice message goes: right below the row the cursor was in, else at the end. */
+function insertAfterIdx(n) {
+  return focusNote === n.id && focusIdx != null && focusIdx < n.items.length ? focusIdx : null;
+}
+/** Inserts a media row (replacing an empty text row if that is where the cursor was) and returns its index. */
+function insertBlock(n, block, after) {
+  const ref = after ?? n.items.length - 1;
+  let at;
+  if (ref >= 0 && isEmptyText(n.items[ref])) { n.items.splice(ref, 1, block); at = ref; }
+  else { at = Math.min(ref + 1, n.items.length); n.items.splice(at, 0, block); }
+  if (at + 1 >= n.items.length || kindOf(n.items[at + 1]) !== 'text') n.items.splice(at + 1, 0, emptyText());
+  return at;
+}
+function dropFile(it) {
+  const kind = kindOf(it); if (kind === 'text') return;
+  RB.forgetMedia(kind, it.file);
+  invoke('delete_media', { kind, name: it.file }).catch(() => {});
+}
+function finishInsert(n, lastAt) {
+  focusNote = n.id; focusIdx = null;
+  touch(n); saveNow(); renderItems(lastAt + 1);
+}
+
+async function addImages(files, after) {
+  const n = cur(); if (!n) return;
+  let pos = after ?? insertAfterIdx(n), last = null, added = 0;
+  for (const f of files) {
+    if (!f.type.startsWith('image/') || f.type.includes('svg')) continue;
+    try {
+      const dataUrl = await prepareImage(f);
+      const name = await invoke('save_media', { kind: 'image', dataUrl, stem: crypto.randomUUID() });
+      last = insertBlock(n, { text: '', done: false, kind: 'image', file: name, dur: 0 }, pos);
+      pos = last; added++;
+    } catch (e) { console.error(e); toast('Could not add one of the images'); }
+  }
+  if (added) { finishInsert(n, last); toast(added === 1 ? 'Image added' : added + ' images added'); }
+}
+
+const EXT_MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', webm: 'audio/webm' };
+const audioDuration = blob => new Promise(res => {
+  const u = URL.createObjectURL(blob), a = new Audio();
+  const done = v => { URL.revokeObjectURL(u); res(isFinite(v) ? v : 0); };
+  a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0);
+  setTimeout(() => done(0), 4000); a.src = u;
+});
+
+/** Stores one voice message and inserts it into the note; returns the new row index. */
+async function storeAudio(blob, mime, dur, note, after) {
+  const raw = await readDataUrl(blob);
+  const dataUrl = 'data:' + mime + ';base64,' + raw.slice(raw.indexOf(',') + 1);
+  const name = await invoke('save_media', { kind: 'audio', dataUrl, stem: crypto.randomUUID() });
+  return insertBlock(note, { text: '', done: false, kind: 'audio', file: name, dur }, after);
+}
+
+async function addAudioFiles(files, after) {
+  const n = cur(); if (!n) return;
+  let pos = after ?? insertAfterIdx(n), last = null, added = 0;
+  for (const f of files) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const isAudio = (f.type || '').startsWith('audio/') || EXT_MIME[ext];
+    if (!isAudio) continue;
+    if (f.size > 40 * 1024 * 1024) { toast(`${f.name} is too large (max 40 MB)`); continue; }
+    try {
+      const mime = EXT_MIME[ext] || f.type;
+      last = await storeAudio(f, mime, await audioDuration(f), n, pos);
+      pos = last; added++;
+    } catch (e) { console.error(e); toast('Could not add ' + f.name); }
+  }
+  if (added) { finishInsert(n, last); toast(added === 1 ? 'Voice added' : added + ' voice files added'); }
+}
+
+/* voice recording */
+const fmtT = s => RB.fmt(s);
+async function startRecording() {
+  const n = cur(); if (!n || rec) return;
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { toast('Recording is not available on this system'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { toast('Microphone access was blocked — allow it in Windows Settings › Privacy › Microphone'); return; }
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+  const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  const r = rec = { stream, mr, chunks: [], t0: Date.now(), noteId: n.id, after: insertAfterIdx(n), cancel: false, mime: mr.mimeType || mime || 'audio/webm' };
+  mr.ondataavailable = e => { if (e.data && e.data.size) r.chunks.push(e.data); };
+  mr.onstop = () => finishRecording(r);
+  mr.start(250);
+  r.timer = setInterval(() => { $('#recTime').textContent = fmtT((Date.now() - r.t0) / 1000); }, 250);
+  $('#recTime').textContent = '0:00';
+  $('#recbar').classList.add('show'); setInsertButtons();
+}
+async function finishRecording(r) {
+  clearInterval(r.timer);
+  r.stream.getTracks().forEach(t => t.stop());
+  if (rec === r) rec = null;
+  $('#recbar').classList.remove('show'); setInsertButtons();
+  if (r.cancel || !r.chunks.length) return;
+  const note = notes.find(x => x.id === r.noteId); if (!note) return;
+  try {
+    const blob = new Blob(r.chunks, { type: r.mime });
+    const at = await storeAudio(blob, r.mime.split(';')[0], (Date.now() - r.t0) / 1000, note, r.after != null && r.after < note.items.length ? r.after : null);
+    if (cur() === note) finishInsert(note, at); else { touch(note); saveNow(); }
+    toast('Voice message added');
+  } catch (e) { console.error(e); toast('Could not save the recording'); }
+}
+function stopRecording(cancel) { if (!rec) return; rec.cancel = cancel; if (rec.mr.state !== 'inactive') rec.mr.stop(); }
+function setInsertButtons() { const b = $('#recBtn'); if (b) b.disabled = !!rec; }
+
+function openLightbox(name) {
+  RB.mediaUrl('image', name).then(src => { $('#lbimg').src = src; $('#lb').classList.add('show'); });
+}
+
+/* ───────── notes ───────── */
+function newNote() {
+  const now = Date.now();
+  const n = { id: crypto.randomUUID(), title: '', items: [emptyText()], pinned: false, color: COLORS[0], style: 'bullet',
+    images: [], favorite: false, opacity: 0.94, onTop: false, created: now, updated: now, widget: {} };
+  notes.unshift(n); selId = n.id; filter = 'all'; query = ''; $('#search').value = '';
+  render(); saveNow();
+  setTimeout(() => $('.title')?.focus(), 0);
+}
+async function duplicateNote(n) {
+  const now = Date.now();
+  const copy = { ...JSON.parse(JSON.stringify(n)), id: crypto.randomUUID(), title: (n.title || 'Untitled') + ' (copy)',
+    pinned: false, images: [], created: now, updated: now, widget: {} };
+  for (const it of copy.items) {
+    const kind = kindOf(it); if (kind === 'text') continue;
+    try { it.file = await invoke('copy_media', { kind, name: it.file, stem: crypto.randomUUID() }); }
+    catch { it.kind = 'text'; it.file = ''; it.text = ''; }
+  }
+  notes.unshift(copy); selId = copy.id; render(); saveNow(); toast('Note duplicated');
+}
+async function deleteNote(n) {
+  const gone = n.items.filter(i => kindOf(i) !== 'text');
+  notes = notes.filter(x => x.id !== n.id);
+  selId = visible()[0]?.id ?? null;
+  render(); await saveNow();
+  gone.forEach(dropFile);
+}
+function visible() {
+  const q = query.trim().toLowerCase();
+  return notes.filter(n => {
+    if (filter === 'widgets' && !n.pinned) return false;
+    if (filter === 'starred' && !n.favorite) return false;
+    if (!q) return true;
+    return (n.title + ' ' + n.items.map(i => i.text).join(' ')).toLowerCase().includes(q);
+  }).sort((a, b) => (b.favorite - a.favorite) || (b.updated - a.updated));
+}
+
+/* ───────── sidebar ───────── */
+function renderList() {
+  const tabs = $('#tabs'); tabs.replaceChildren();
+  [['all', 'All', notes.length], ['widgets', 'Widgets', notes.filter(n => n.pinned).length], ['starred', 'Starred', notes.filter(n => n.favorite).length]]
+    .forEach(([k, label, c]) => tabs.append(h('button', { class: filter === k ? 'on' : '', onclick: () => { filter = k; renderList(); } }, label, h('small', {}, String(c)))));
+
+  const list = $('#list'); list.replaceChildren();
+  const items = visible();
+  if (!items.length) list.append(h('div', { class: 'list-empty' }, notes.length ? 'No notes match.' : 'No notes yet.'));
+  items.forEach(n => {
+    const preview = n.items.filter(i => kindOf(i) === 'text').map(i => i.text.trim()).filter(Boolean).slice(0, 3).join(' · ') || (n.items.some(i => kindOf(i) !== 'text') ? 'Media only' : 'Empty note');
+    const im = count(n, 'image'), au = count(n, 'audio');
+    const meta = h('div', { class: 'm' }, h('span', {}, ago(n.updated)),
+      n.favorite && h('span', { html: ico('star', 12), style: { color: 'var(--acc)' } }),
+      n.pinned && h('span', { html: ico('layout', 12) + 'Widget' }),
+      im > 0 && h('span', { html: ico('image', 12) + im }),
+      au > 0 && h('span', { html: ico('mic', 12) + au }));
+    const title = h('div', { class: 't', dir: 'auto' }, n.title || 'Untitled');
+    const card = h('div', { class: 'card' + (n.id === selId ? ' sel' : ''), onclick: () => { selId = n.id; render(); } },
+      h('span', { class: 'dot', style: { background: n.color } }),
+      h('div', { class: 'ct' }, title, h('div', { class: 'p', dir: 'auto' }, preview), meta));
+    const first = n.items.find(i => kindOf(i) === 'image');
+    if (first) card.append(RB.mediaImg(first.file, 'th'));
+    list.append(card);
+  });
+}
+
+/* ───────── editor ───────── */
+function iconBtn(name, title, fn, on) { return h('button', { class: 'icon-btn' + (on ? ' on' : ''), title, onclick: fn, html: ico(name) }); }
+
+function renderEditor() {
+  const box = $('#editor'); box.replaceChildren();
+  const n = cur();
+  if (!n) {
+    box.append(h('div', { class: 'empty' },
+      h('div', { class: 'empty-ico' }, h('img', { src: 'icon.png', alt: '' })),
+      h('h2', {}, notes.length ? 'No note selected' : 'Welcome to Rutebook'),
+      h('p', {}, 'Create a note, then switch on “Show on desktop” to turn it into a widget that lives on your wallpaper.'),
+      h('button', { class: 'primary', onclick: newNote, html: ico('plus') + '<span>New note</span>' })));
+    return;
+  }
+  const pin = h('label', { class: 'switch-row' },
+    h('span', { class: 'switch' }, h('input', { type: 'checkbox', id: 'pin', checked: n.pinned,
+      onchange: e => { n.pinned = e.target.checked; n.updated = Date.now(); renderList(); renderWidgetPanel(); updateMeta(); saveNow(); } }), h('span', { class: 'slider' })),
+    h('span', { class: 'lbl', html: ico('layout', 16) + 'Show on desktop' }));
+
+  let armed = false;
+  const del = h('button', { class: 'icon-btn danger', title: 'Delete note', html: ico('trash'), onclick: () => {
+    if (!armed) {
+      armed = true; del.classList.add('armed'); del.innerHTML = ico('trash') + '<span>Click again to delete</span>';
+      setTimeout(() => { armed = false; del.classList.remove('armed'); del.innerHTML = ico('trash'); }, 3000);
+      return;
+    }
+    deleteNote(n);
+  } });
+
+  const toolbar = h('div', { class: 'toolbar' }, pin, h('span', { class: 'sp' }),
+    iconBtn('star', n.favorite ? 'Remove star' : 'Star (keep at top)', () => { n.favorite = !n.favorite; touch(n); render(); }, n.favorite),
+    iconBtn('copy', 'Copy note as text', () => copyText(toText(n), 'Note copied')),
+    iconBtn('layers', 'Duplicate note', () => duplicateNote(n)),
+    del);
+
+  const title = h('input', { class: 'title', placeholder: 'Untitled', value: n.title, spellcheck: 'false', dir: 'auto',
+    oninput: e => { n.title = e.target.value; touch(n); } });
+  const meta = h('div', { class: 'meta', id: 'meta' });
+
+  const seg = h('div', { class: 'seg' }, STYLES.map(([k, label]) =>
+    h('button', { class: n.style === k ? 'on' : '', onclick: () => { n.style = k; touch(n); render(); } }, label)));
+  const colors = h('div', { class: 'colors' }, COLORS.map(c =>
+    h('button', { class: 'sw' + (c === n.color ? ' on' : ''), style: { background: c }, title: 'Widget color (Classic theme)',
+      onclick: () => { n.color = c; touch(n); render(); } })));
+
+  const ins = h('div', { class: 'ins' },
+    h('button', { class: 'ins-btn', title: 'Insert an image below the line you are editing', html: ico('image', 15) + 'Image', onclick: () => $('#file').click() }),
+    h('button', { class: 'ins-btn', id: 'recBtn', title: 'Record a voice message', html: ico('mic', 15) + 'Record voice', onclick: startRecording }),
+    h('button', { class: 'ins-btn', title: 'Pick an existing audio file', html: ico('music', 15) + 'Audio file', onclick: () => $('#audioFile').click() }));
+  const itemsSec = h('div', { class: 'sec' }, h('h4', {}, 'Content', h('span', { class: 'sp' }), ins),
+    h('div', { id: 'items' }),
+    h('button', { class: 'link-btn', html: ico('plus', 16) + 'Add item', onclick: () => { n.items.push(emptyText()); touch(n); renderItems(n.items.length - 1); } }),
+    h('p', { class: 'hint' }, 'Tip: click a line first, then insert — the image or voice message lands right below it. You can also paste (Ctrl+V) or drop files, and drag rows to reorder.'));
+  const wpanel = h('div', { class: 'sec', id: 'wpanel', style: { display: 'none' } });
+
+  box.append(h('div', { class: 'ed' }, toolbar, title, meta, h('div', { class: 'fmt' }, seg, colors), itemsSec, wpanel));
+  updateMeta(); setInsertButtons();
+}
+
+function focusRow(i) { $('#items')?.querySelector(`.row[data-i="${i}"] .item-in`)?.focus(); }
+function textIdx(n, from, dir) {
+  for (let j = from + dir; j >= 0 && j < n.items.length; j += dir) if (kindOf(n.items[j]) === 'text') return j;
+  return -1;
+}
+
+function renderItems(focusAt) {
+  const n = cur(), box = $('#items'); if (!n || !box) return;
+  box.replaceChildren();
+  if (!n.items.length) n.items.push(emptyText());
+  let num = 0;
+  n.items.forEach((it, i) => {
+    const kind = kindOf(it);
+    let row;
+    const grip = h('span', { class: 'grip', html: ico('grip', 14), title: 'Drag to reorder' });
+    grip.onmousedown = () => { row.draggable = true; };
+
+    if (kind !== 'text') {
+      const content = kind === 'image'
+        ? h('div', { class: 'blk' }, (() => { const im = RB.mediaImg(it.file, 'blk-img'); im.onclick = () => openLightbox(it.file); return im; })())
+        : h('div', { class: 'blk' }, RB.voicePlayer(it.file, it.dur));
+      const actions = h('div', { class: 'ra' },
+        h('button', { class: 'icon-btn danger', title: kind === 'image' ? 'Remove image' : 'Remove voice message', html: ico('x', 15), onclick: () => {
+          n.items.splice(i, 1); dropFile(it);
+          if (!n.items.length) n.items.push(emptyText());
+          touch(n); saveNow(); renderItems();
+        } }));
+      row = h('div', { class: 'row media', 'data-i': i }, grip, content, actions);
+    } else {
+      num++;
+      const marker = n.style === 'check'
+        ? h('input', { type: 'checkbox', class: 'chk', checked: it.done, onchange: e => { it.done = e.target.checked; row.classList.toggle('done', it.done); touch(n); } })
+        : n.style === 'number' ? h('span', { class: 'num' }, `${num}.`) : h('span', { class: 'bul' });
+      const inp = h('input', { class: 'item-in', value: it.text, placeholder: 'Write something…', spellcheck: 'false', dir: 'auto' });
+      inp.onfocus = () => { focusNote = n.id; focusIdx = i; };
+      inp.oninput = () => { it.text = inp.value; touch(n); };
+      inp.onkeydown = e => {
+        if (e.isComposing) return;
+        if (e.key === 'Enter') { e.preventDefault(); n.items.splice(i + 1, 0, emptyText()); touch(n); renderItems(i + 1); }
+        else if (e.key === 'Backspace' && inp.value === '' && n.items.length > 1) {
+          e.preventDefault(); n.items.splice(i, 1); touch(n);
+          const prev = textIdx(n, i, -1), next = textIdx(n, i - 1, +1);
+          renderItems(prev >= 0 ? prev : next);
+        }
+        else if (e.key === 'ArrowUp') { const j = textIdx(n, i, -1); if (j >= 0) { e.preventDefault(); focusRow(j); } }
+        else if (e.key === 'ArrowDown') { const j = textIdx(n, i, +1); if (j >= 0) { e.preventDefault(); focusRow(j); } }
+      };
+      // Pasting a multi-line list creates one item per line (markers like * - 1. [ ] [x] are understood).
+      inp.onpaste = e => {
+        const t = e.clipboardData.getData('text');
+        if (!/\r?\n/.test(t)) return;
+        e.preventDefault();
+        const parsed = t.split(/\r?\n/).map(parseLine).filter(p => p.text);
+        if (!parsed.length) return;
+        if (inp.value === '') n.items.splice(i, 1, ...parsed); else n.items.splice(i + 1, 0, ...parsed);
+        touch(n); renderItems(i + parsed.length - (inp.value === '' ? 1 : 0));
+      };
+      const actions = h('div', { class: 'ra' },
+        h('button', { class: 'icon-btn', title: 'Copy item', html: ico('copy', 15), onclick: () => copyText(it.text, 'Item copied') }),
+        h('button', { class: 'icon-btn danger', title: 'Delete item', html: ico('x', 15), onclick: () => {
+          if (n.items.length > 1) n.items.splice(i, 1); else n.items[0] = emptyText();
+          touch(n); renderItems();
+        } }));
+      row = h('div', { class: 'row' + (it.done && n.style === 'check' ? ' done' : ''), 'data-i': i }, grip, marker, inp, actions);
+      if (i === focusAt) setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 0);
+    }
+    row.ondragstart = e => { dragIdx = i; row.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); };
+    row.ondragend = () => { row.draggable = false; row.classList.remove('dragging'); dragIdx = null; };
+    row.ondragover = e => { if (dragIdx !== null) { e.preventDefault(); row.classList.add('over'); } };
+    row.ondragleave = () => row.classList.remove('over');
+    row.ondrop = e => {
+      if (dragIdx === null) return;
+      e.preventDefault();
+      if (dragIdx !== i) { const [m] = n.items.splice(dragIdx, 1); n.items.splice(i, 0, m); }
+      dragIdx = null; focusIdx = null; touch(n); renderItems();
+    };
+    box.append(row);
+  });
+}
+
+function renderWidgetPanel() {
+  const n = cur(), box = $('#wpanel'); if (!box) return;
+  box.replaceChildren();
+  if (!n || !n.pinned) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const out = h('span', { class: 'val' }, Math.round(n.opacity * 100) + '%');
+  const range = h('input', { type: 'range', min: 30, max: 100, value: Math.round(n.opacity * 100),
+    oninput: e => { n.opacity = e.target.value / 100; out.textContent = e.target.value + '%'; touch(n); } });
+  const top = h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: n.onTop, onchange: e => { n.onTop = e.target.checked; touch(n); saveNow(); } }), h('span', { class: 'slider' }));
+  box.append(h('h4', { html: ico('layout', 14) + 'Desktop widget' }),
+    h('div', { class: 'wrow' }, h('label', {}, 'Background opacity'), range, out),
+    h('div', { class: 'wrow' }, h('label', {}, 'Keep above other windows'), top),
+    h('p', { class: 'hint' }, 'Drag the widget by its header, resize it from the edges, and click its body to open this note. Checklist items can be ticked right on the desktop. Change the look of every widget in Settings › Widget theme.'));
+}
+
+function render() { renderList(); renderEditor(); renderItems(); renderWidgetPanel(); }
+
+/* ───────── theme & settings ───────── */
+function themePref() { try { return localStorage.getItem('theme') || 'system'; } catch { return 'system'; } }
+function applyTheme() {
+  const pref = themePref();
+  const t = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+  document.documentElement.dataset.theme = t;
+  $('#themeBtn').innerHTML = ico(t === 'dark' ? 'sun' : 'moon');
+  $('#themeSel').value = pref;
+}
+function setTheme(v) { try { localStorage.setItem('theme', v); } catch {} applyTheme(); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+function renderThemes() {
+  const box = $('#themes'); box.replaceChildren();
+  RB.THEMES.forEach(t => {
+    const line = w => h('div', { class: 'tl' }, h('b', { style: { background: t.acc || t.fg } }), h('i', { style: { width: w } }));
+    const prev = h('div', { class: 'tprev', style: { background: t.bg || t.preview, color: t.fg, fontFamily: t.font || '' } },
+      h('div', { class: 'tbar', style: { background: t.bar || 'rgba(0,0,0,.08)' } }, h('i')), line('70%'), line('54%'), line('62%'));
+    box.append(h('button', { class: 'tcard' + (settings.widgetTheme === t.id ? ' on' : ''), title: t.note || t.name, onclick: () => chooseTheme(t) }, prev, h('span', { class: 'tname' }, t.name)));
+  });
+}
+async function chooseTheme(t) {
+  try {
+    await invoke('set_widget_theme', { theme: t.id });
+    settings.widgetTheme = t.id; renderThemes();
+    toast(`Widget theme: ${t.name}`);
+  } catch { toast('Could not change theme'); }
+}
+
+/* ───────── wiring ───────── */
+$('#searchIco').innerHTML = ico('search', 16);
+$('#settingsBtn').innerHTML = ico('sliders');
+$('#newBtn').innerHTML = ico('plus') + '<span>New note</span>';
+$('#newBtn').onclick = newNote;
+$('#ghBtn').innerHTML = ico('github', 16) + '<span>GitHub</span>';
+$('#tgBtn').innerHTML = ico('send', 16) + '<span>Telegram</span>';
+$('#openData').innerHTML = ico('folder', 15) + '<span>Open</span>';
+document.querySelectorAll('[data-url]').forEach(b => { b.onclick = () => invoke('open_url', { url: b.dataset.url }).catch(() => toast('Could not open the link')); });
+$('#openData').onclick = () => invoke('open_data_dir').catch(() => toast('Could not open the folder'));
+$('#search').oninput = e => { query = e.target.value; renderList(); };
+$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('#themeSel').onchange = e => setTheme(e.target.value);
+$('#settingsBtn').onclick = async () => {
+  $('#modal').classList.add('show');
+  try { $('#autoSw').checked = await invoke('get_autostart'); } catch {}
+};
+$('#closeSettings').onclick = () => $('#modal').classList.remove('show');
+$('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').classList.remove('show'); };
+$('#autoSw').onchange = async e => {
+  try { await invoke('set_autostart', { enabled: e.target.checked }); toast(e.target.checked ? 'Will start with Windows' : 'Autostart disabled'); }
+  catch { e.target.checked = !e.target.checked; toast('Could not change startup setting'); }
+};
+$('#lb').onclick = () => $('#lb').classList.remove('show');
+$('#file').onchange = e => { addImages([...e.target.files]); e.target.value = ''; };
+$('#audioFile').onchange = e => { addAudioFiles([...e.target.files]); e.target.value = ''; };
+$('#recStop').onclick = () => stopRecording(false);
+$('#recCancel').onclick = () => stopRecording(true);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('#lb').classList.remove('show'); $('#modal').classList.remove('show'); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); newNote(); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
+});
+document.addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  if (files.length) { e.preventDefault(); addImages(files); }
+});
+const mw = $('#mw');
+mw.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); mw.classList.add('dropping'); } });
+mw.addEventListener('dragleave', e => { if (!mw.contains(e.relatedTarget)) mw.classList.remove('dropping'); });
+mw.addEventListener('drop', e => {
+  mw.classList.remove('dropping');
+  const files = [...(e.dataTransfer?.files || [])];
+  if (!files.length) return;
+  e.preventDefault();
+  // Dropped onto a row: the file goes right below that row.
+  const rowEl = e.target.closest?.('.row[data-i]');
+  const after = rowEl ? +rowEl.dataset.i : undefined;
+  const imgs = files.filter(f => f.type.startsWith('image/'));
+  const auds = files.filter(f => !f.type.startsWith('image/'));
+  (async () => { if (imgs.length) await addImages(imgs, after); if (auds.length) await addAudioFiles(auds, imgs.length ? undefined : after); })();
+});
+
+listen('notes-changed', e => {
+  const incoming = e.payload;
+  if (dirty) { // we are mid-edit: only merge state that can change outside (pin + checkbox ticks)
+    notes.forEach(n => {
+      const i = incoming.find(x => x.id === n.id); if (!i) return;
+      n.pinned = i.pinned;
+      if (i.items.length === n.items.length) i.items.forEach((it, k) => { n.items[k].done = it.done; });
+    });
+    renderList(); const p = $('#pin'); if (p && cur()) p.checked = cur().pinned; renderWidgetPanel();
+    return;
+  }
+  if (JSON.stringify(incoming) === JSON.stringify(notes)) return;
+  notes = incoming;
+  if (!cur()) selId = visible()[0]?.id ?? null;
+  render();
+});
+listen('select-note', e => { selId = e.payload; filter = 'all'; query = ''; $('#search').value = ''; render(); });
+listen('settings-changed', e => { settings = e.payload; renderThemes(); });
+setInterval(() => { updateMeta(); }, 60000);
+
+applyTheme();
+invoke('get_settings').then(s => { settings = s; renderThemes(); }).catch(() => renderThemes());
+invoke('get_app_info').then(i => { $('#appVer').textContent = i.version; $('#dataDir').textContent = i.dataDir; }).catch(() => {});
+invoke('get_notes').then(n => { notes = n; selId = visible()[0]?.id ?? null; render(); });
+</script>
+</body>
+</html>

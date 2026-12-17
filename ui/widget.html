@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rutebook widget</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:transparent;overflow:hidden}
+body{font:13.5px/1.45 "Segoe UI",system-ui,sans-serif}
+.w{position:relative;height:100%;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;color:var(--fg,#222);font-family:var(--font);border:1px solid var(--line,rgba(0,0,0,.14))}
+.bg{position:absolute;inset:0;z-index:0;background:var(--bgv,#fff3a3);opacity:var(--op,.94)}
+.w::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--glow,none);pointer-events:none;z-index:3}
+.bar,.body{position:relative;z-index:1}
+.bar{display:flex;align-items:center;gap:2px;padding:5px 5px 5px 13px;cursor:move;user-select:none;background:var(--bar,rgba(0,0,0,.08));text-shadow:var(--tshadow,none)}
+.bar .t{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.bar button{border:0;background:none;color:inherit;opacity:.65;width:26px;height:26px;border-radius:7px;cursor:pointer;display:grid;place-items:center;padding:0}
+.bar button:hover{opacity:1;background:var(--barh,rgba(0,0,0,.1))}
+.body{flex:1;min-height:0;overflow:auto;padding:var(--pad,8px 13px 12px);cursor:pointer;text-shadow:var(--tshadow,none)}
+.body::-webkit-scrollbar{width:6px}
+.body::-webkit-scrollbar-thumb{background:var(--mut,rgba(128,128,128,.4));border-radius:3px}
+.it{display:flex;gap:8px;align-items:flex-start;padding:2px 0}
+.it .m{flex:none;min-width:14px;text-align:center;font-weight:700;color:var(--acc)}
+.it .m.bul::before{content:var(--marker,"•")}
+.it.done .x{text-decoration:line-through;opacity:.55}
+.it input{margin:3px 0 0;width:15px;height:15px;flex:none;cursor:pointer;accent-color:var(--acc,#222)}
+.it .x{flex:1;word-break:break-word;white-space:pre-wrap}
+.pic{margin:6px 0}
+.pic img{display:block;width:100%;height:auto;border-radius:9px}
+.voice{margin:6px 0}
+.empty{color:var(--mut);font-style:italic}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="bg"></div>
+  <div class="bar" data-tauri-drag-region>
+    <span class="t" id="t" dir="auto"></span>
+    <button id="cp" title="Copy note"></button>
+    <button id="op" title="Open note"></button>
+    <button id="x" title="Remove from desktop"></button>
+  </div>
+  <div class="body" id="b" title="Click to open the full note"></div>
+</div>
+<script src="common.js"></script>
+<script>
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const { getCurrentWindow } = window.__TAURI__.window;
+const id = getCurrentWindow().label.replace('widget-', '');
+const $ = s => document.querySelector(s);
+const svg = p => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+$('#cp').innerHTML = svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');
+$('#op').innerHTML = svg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>');
+$('#x').innerHTML = svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>');
+
+let note = null, settings = { widgetTheme: 'classic' }, lastSig = '';
+const kindOf = it => it.kind || 'text';
+
+function toText(n) {
+  let k = 0;
+  const lines = n.items.filter(i => kindOf(i) !== 'text' || i.text.trim()).map(it => {
+    if (kindOf(it) === 'image') return '[Image]';
+    if (kindOf(it) === 'audio') return '[Voice message]';
+    k++;
+    return n.style === 'check' ? `- [${it.done ? 'x' : ' '}] ${it.text}` : n.style === 'number' ? `${k}. ${it.text}` : `* ${it.text}`;
+  });
+  return (n.title ? n.title + '\n\n' : '') + lines.join('\n');
+}
+
+function draw() {
+  if (!note) return;
+  const n = note, theme = RB.themeById(settings.widgetTheme);
+  // Nothing visible changed (e.g. geometry-only update): leave the DOM, scroll position and playback alone.
+  const sig = JSON.stringify([n.title, n.items, n.style, n.color, n.opacity, theme.id]);
+  if (sig === lastSig) return;
+  lastSig = sig;
+
+  RB.applyWidgetTheme($('#w'), theme, n);
+  $('#t').textContent = n.title || 'Untitled';
+
+  const body = $('#b'), keepScroll = body.scrollTop;
+  body.replaceChildren();
+  let k = 0, any = false;
+  n.items.forEach((it, i) => {
+    const kind = kindOf(it);
+    if (kind === 'image') {
+      any = true;
+      const d = document.createElement('div'); d.className = 'pic';
+      d.append(RB.mediaImg(it.file, 'blk-img'));
+      body.append(d);
+    } else if (kind === 'audio') {
+      any = true;
+      const d = document.createElement('div'); d.className = 'voice';
+      d.append(RB.voicePlayer(it.file, it.dur));
+      body.append(d);
+    } else {
+      if (!it.text.trim()) return;
+      any = true; k++;
+      const row = document.createElement('div'); row.className = 'it' + (n.style === 'check' && it.done ? ' done' : '');
+      let m;
+      if (n.style === 'check') {
+        m = document.createElement('input'); m.type = 'checkbox'; m.checked = it.done;
+        m.onclick = e => e.stopPropagation();
+        m.onchange = () => invoke('toggle_item', { id, index: i });
+      } else if (n.style === 'number') { m = document.createElement('span'); m.className = 'm'; m.textContent = k + '.'; }
+      else { m = document.createElement('span'); m.className = 'm bul'; }
+      const x = document.createElement('span'); x.className = 'x'; x.textContent = it.text; x.dir = 'auto';
+      row.append(m, x); body.append(row);
+    }
+  });
+  if (!any) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Empty note — click to edit'; body.append(e); }
+  body.scrollTop = keepScroll;
+}
+
+$('#b').onclick = e => { if (e.target.closest('.vp, input')) return; invoke('open_note', { id }); };
+$('#op').onclick = () => invoke('open_note', { id });
+$('#cp').onclick = () => { if (note) navigator.clipboard.writeText(toText(note)).catch(() => {}); };
+$('#x').onclick = () => invoke('set_pinned', { id, pinned: false });
+
+const setNotes = list => { const n = list.find(x => x.id === id); if (n) { note = n; draw(); } };
+Promise.all([invoke('get_settings'), invoke('get_notes')]).then(([s, list]) => { settings = s; setNotes(list); });
+listen('notes-changed', e => setNotes(e.payload));
+listen('settings-changed', e => { settings = e.payload; draw(); });
+</script>
+</body>
+</html>
